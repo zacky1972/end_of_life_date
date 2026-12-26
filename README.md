@@ -26,6 +26,40 @@ Run Dialyzer through Dialyxir after fetching the development dependencies:
 mix dialyzer
 ```
 
+## Prototype Compiler Checks
+
+Use Elixir satisfying the project's `~> 1.21-rc` requirement and a compatible
+Erlang/OTP installation. From the repository root, run:
+
+```sh
+cd checks/prototypes
+mix compile --force --warnings-as-errors
+```
+
+This independent Mix project compiles `.ex` modules under
+`docs/research/prototypes/lib/`, including the discovery and selection example.
+It has no dependencies, so `mix deps.get` is unnecessary. Generated files stay
+in `checks/prototypes/_build/`. The root project's `mix compile` does not run
+these prototype checks.
+
+Compilation runs the selected Elixir compiler's built-in type diagnostics and
+compilation checks. Warnings cause a nonzero exit status. A clean result covers
+only the diagnostics supported by that compiler; it does not establish that
+the implementation conforms to its specification or that retrieval succeeds.
+The command does not invoke the example's `run/0` function.
+
+**Current expected result:** compilation fails with warnings for the calls to
+`EndOfLifeDate.list_product_ids()` and `EndOfLifeDate.fetch_and_parse(product_id)`.
+The candidate functions are not implemented, and this checking project does
+not load the parent application. These are outstanding interface/dependency
+gaps, not a successful check. No stubs or warning suppressions are provided.
+
+After modifying a proposal, rerun the same command from `checks/prototypes/`.
+This setup includes only compiler checks; it does not run Dialyzer, Credo,
+Lynx, ExUnit, or formatting checks. See the
+[compiler-only checking decision](docs/decision/0009-start-with-compiler-only-prototype-checks.md)
+for the scope and rationale.
+
 ## License
 
 Copyright 2027 University of Kitakyushu.
