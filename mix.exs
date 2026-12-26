@@ -24,14 +24,21 @@ defmodule EndOfLifeDate.MixProject do
   # Run "mix help deps" to learn about dependencies.
   defp deps do
     [
-      {:ex_doc, "~> 0.40", only: :dev, runtime: false}
+      {:ex_doc, "~> 0.40", only: :dev, runtime: false},
+      {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false}
     ]
   end
 
   defp docs do
     [
       main: "readme",
-      extras: ["README.md", {"LICENSE", title: "License"} | Path.wildcard("docs/decision/*.md")],
+      extras: ["README.md", {"LICENSE", title: "License"} | Path.wildcard("docs/**/*.md")],
+      groups_for_extras: [
+        Overview: ["README.md", "LICENSE"],
+        "Design Decisions": ~r"^docs/decision/",
+        Research: ~r"^docs/research/",
+        Issues: ~r"^docs/issues/"
+      ],
       formatters: ["html"],
       before_closing_head_tag: %{html: katex_html()}
     ]

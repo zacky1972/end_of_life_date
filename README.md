@@ -18,6 +18,14 @@ mix docs --warnings-as-errors
 
 Open `doc/index.html` to read the generated documentation.
 
+## Static Analysis
+
+Run Dialyzer through Dialyxir after fetching the development dependencies:
+
+```sh
+mix dialyzer
+```
+
 ## License
 
 Copyright 2027 University of Kitakyushu.
