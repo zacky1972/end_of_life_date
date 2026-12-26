@@ -450,3 +450,179 @@ Additional references consulted for this provisional decision:
 - [Mix test task](https://mix.hexdocs.pm/Mix.Tasks.Test.html), displayed version 1.20.5; compilation order was also checked in the installed 1.21.0-rc.0 source at `lib/mix/lib/mix/tasks/test.ex`.
 - [ExUnit assertions](https://ex-unit.hexdocs.pm/ExUnit.Assertions.html), displayed version 1.20.5.
 - [Mox compile-time requirements](https://mox.hexdocs.pm/Mox.html#module-compile-time-requirements), displayed version 1.2.0; no mocking framework is selected by this proposal.
+
+## Revised Proposal: Mathematical Contracts, Domains, and Rejection Cases
+
+Added: 2026-12-26.
+
+Status: Provisional research direction; mechanized formalization, tool selection,
+and proof checking have not been performed.
+
+The developer proposes setting aside the preceding mocked-test direction for
+this stage. First describe an interface contract mathematically that can connect
+to the prototype, and check their consistency. Next describe a domain compatible
+with that contract, then have the developer and AI examine cases within the
+domain that should not be accepted. Consider Lean and Lynx as tools for that
+work. Earlier sections remain as the record of the previous proposals.
+
+### 1. Connect the Caller to a Mathematical Interface Contract
+
+Begin with symbolic carriers for identifiers, payloads, and errors, leaving their
+concrete schemas open. Let $I$ be identifiers, $V$ payloads, and $E_D$ and $E_F$
+the discovery and combined-operation error carriers. The current caller fixes
+$p_0$ to the identifier represented by `"elixir"`; it does not accept a product
+argument or implement an interactive selection mechanism.
+
+Use distinct tagged constructors, corresponding to the proposed Elixir tuples:
+
+$$
+R_D = \mathsf{Ok}(\operatorname{List}(I)) \sqcup \mathsf{Err}(E_D),
+\qquad
+R_F = \mathsf{Ok}(V) \sqcup \mathsf{Err}(E_F).
+$$
+
+Represent the allowed replies by relations $C_D \subseteq R_D$ and
+$C_F \subseteq I \times R_F$. These describe possibilities, not deterministic
+mock responses. Start by checking how each tuple match, membership operation,
+and return in the actual caller corresponds to the contract. In particular,
+`{:error, reason}` is a normal operation result, whereas a failed success match
+raises an exception in this caller. Those outcomes must remain distinct.
+
+One proposed consistency obligation is the existence of a possible success:
+
+$$
+\exists L, v,\quad
+C_D(\mathsf{Ok}(L)) \land p_0 \in L
+\land C_F(p_0,\mathsf{Ok}(v)).
+$$
+
+This is a witness obligation, not an already established theorem. It makes the
+need for an inhabited payload carrier and compatible replies explicit. It does
+not prove that every allowed execution succeeds. If either contract admits
+errors or discovery can omit $p_0$, a universal no-exception claim for the current
+caller would be unjustified. Such a claim would need stated preconditions or a
+separately directed change to the caller.
+
+This initial sketch concerns terminating calls returning tagged values. If
+callee exceptions, divergence, or timeouts are relevant, extend the outcome
+model explicitly rather than claiming that the sketch covers them. Mathematical
+satisfiability, safe composition under assumptions, and correct implementation
+of a contract are separate obligations.
+
+### 2. Describe the Domain Without Hiding Unwanted Cases
+
+After the interface sketch, define an ambient space $U$ of source observations
+and call traces, including raw response values where appropriate. Since the
+prototype is `run/0`, this primarily describes its environment and replies,
+not a newly invented function argument. Define a representation relation from
+raw Elixir values to the symbolic carriers and a predicate $P_C$ for contract
+conformance and valid call order. The proposed contract domain is:
+
+$$
+D_C = \{u \in U \mid P_C(u)\}.
+$$
+
+Review identifier representation, collection shape, payload meaning, and error
+outcomes as refinements of the initially symbolic carriers. State which are
+caller responsibilities and which are promises of the supplied operations.
+Do not define $D_C$ as merely the traces on which the caller already succeeds.
+
+The model must record that the combined operation is not called after discovery
+failure or failed membership. It must also avoid assuming that discovery and
+retrieval observe one immutable source snapshot: membership in an earlier list
+does not itself ensure that a later retrieval succeeds.
+
+Show that the modeled domain is nonempty, exhibit the success witness, and retain
+representative negative cases. If malformed responses are excluded by a typed
+contract, record that exclusion as a boundary assumption or a separate obligation
+on the supplying operation; it is not evidence that this caller rejects them.
+
+### 3. Review What Must Not Be Accepted Within That Domain
+
+Let $N_\theta(u)$ mean that the developer-reviewed policy $\theta$ requires
+the case not to be accepted, and let $S(u)$ mean that the modeled caller returns
+a successful library result. A proposed rejection obligation is:
+
+$$
+\forall u \in D_C,\quad N_\theta(u) \Rightarrow \neg S(u).
+$$
+
+The developer and AI must determine $N_\theta$ from intended usage independently
+of $S$. Defining it as the negation of success would make the statement circular.
+Keep unresolved cases explicitly undecided, and require witnesses for agreed
+negative categories so that the obligation cannot pass only because there are
+no such cases in the domain.
+
+| Case for joint review | What the contract and rejection discussion must distinguish |
+| --- | --- |
+| Discovery omits the selected identifier | The current caller raises `MatchError` and does not retrieve details. Decide whether this is the desired rejection outcome or whether another error contract is needed. |
+| Retrieval succeeds with data for another product or with a semantically unsuitable payload | The caller forwards the data unchanged. If a reviewed policy requires rejection and the loose contract permits this reply, the proposed rejection property has a counterexample. Do not exclude it silently to obtain a proof. |
+| Retrieval fails after the identifier was listed | This can be an ordinary environmental failure, not a contradiction in the interface. Decide how failure is represented and whether an exception satisfies the intended policy. |
+| Dates or lifecycle status are unknown, incomplete, or source-dependent | These are candidates for discussion, not automatically invalid values. Define the intended meaning before deciding whether to accept, reject, or preserve uncertainty. |
+| A raw response does not fit the abstract representation | Identify an outer validation or representation obligation. A theorem restricted to $D_C$ makes no claim about raw cases excluded from it. |
+
+Not returning success, returning an informative error, raising an exception,
+and failing to terminate are different properties. Specify which one is wanted
+for each category. A counterexample should prompt developer review of the
+contract, domain, policy, or caller, rather than automatic adjustment of the
+assumptions until the proof succeeds.
+
+### Tool Roles and Connection to Elixir
+
+| Approach | Useful role | Boundary and cost |
+| --- | --- | --- |
+| Standalone Lean model | Express contracts, domain predicates, witnesses, composition obligations, and rejection properties before supplying executable API implementations. | A proof concerns the mathematical model. Relating it to the Elixir caller still requires an explicit correspondence argument, and the model can encode a mistaken requirement. |
+| Lynx for supported Elixir definitions and laws | Can connect properties to translated program code and reason within its Erlang/Elixir model. | Requires available, translatable definitions and compatible toolchains. Missing API implementations and external HTTP behavior do not become verified merely by naming them in a law. |
+| Lean model followed by a program-connection stage | Separates specification reasoning from a later refinement or correspondence argument for suitable Elixir code. | Adds a proof boundary and maintenance work. Proving the abstract contract alone does not discharge the later connection obligation. |
+
+The inspected Lynx source documents both `Lynx.Case`, using ExUnit's runner,
+and a direct verification API, `Lynx.verify/3`. Thus Lynx does not inherently
+require choosing `mix test` as the proof entry point. Direct invocation still
+needs its runtime, translated program definitions, and Lean infrastructure;
+it does not remove compilation or translation requirements. If avoiding all
+Mix-based execution is a goal, that is an additional tool-selection constraint
+to review, rather than a property already established by this proposal.
+
+No workflow is selected here, and no installation is requested. In particular,
+the earlier checking project is not repurposed or supplied with a mock. An
+abstract Lean model could precede any such infrastructure work.
+
+### Critical Assessment
+
+| Criterion | Benefit | Limitation or risk |
+| --- | --- | --- |
+| Explicit assumptions | Contracts and domains expose what the caller expects without first fabricating concrete service replies. | A formal contract still embodies assumptions; replacing a mock with predicates does not establish their truth. |
+| Coverage | Quantified properties can address all modeled cases under stated assumptions instead of a finite fixture list. | Overly restrictive domains, impossible preconditions, or empty negative categories can yield vacuous claims. Witness obligations and explicit exclusions are necessary. |
+| Rejection analysis | Forces discussion of well-formed but unacceptable outcomes, not only success paths and malformed inputs. | The developer must supply the intended policy. AI-generated rejection conditions may be wrong even when a theorem about them is proved. |
+| Contract consistency | Existence witnesses and composition obligations can expose contradictory promises and missing preconditions early. | One successful witness does not prove universal safety, totality, termination, or consistency of an arbitrary added axiom set. |
+| Code correspondence | A trace model can make the current matching and call order precise; later supported translation can strengthen the connection. | Omitting Elixir exceptions, representation details, or environmental changes can make a proof irrelevant to the actual caller. Live service correctness remains outside the modeled guarantee. |
+| Effort and maintenance | A small relational model can clarify unsettled choices before production implementation. | Learning and maintaining definitions, proof obligations, translations, and toolchain versions costs effort. Start with the smallest obligations that inform a real design question; no efficiency improvement is claimed yet. |
+
+Formal derivation can verify a stated model and make counterexamples precise.
+Developer review of contracts, domains, and negative cases remains validation.
+Kernel acceptance cannot decide whether the intended use was modeled correctly.
+
+### Review Deliverables and Current Status
+
+The proposed next deliverables are a source-to-model mapping, interface
+relations and composition obligations, an explicit domain with inclusion and
+exclusion reasons, and a developer-reviewed list of negative and undecided
+cases. Record each obligation's assumptions, witness or counterexample, and
+whether it is merely stated, checked in a model, or connected to program code.
+
+If Lean proofs are later implemented, report their checked results and trusted
+assumptions. Do not count `sorry` or unreviewed added axioms as completed proofs;
+audit dependencies using facilities such as `#print axioms`. A failed proof
+attempt or unsupported Lynx translation is an unresolved result, not a proof
+of correctness or by itself a proof that the property is false.
+
+The formulas above are proposed mathematical descriptions for review. No Lean
+file, Lynx law, checked proof, or code-correspondence proof has been produced.
+Only this research document is extended; the prototype, checking configuration,
+README, earlier decisions, and issues remain unchanged. Issue 0003 stays open.
+
+Additional primary references consulted for this revision:
+
+- [Lean propositions](https://lean-lang.org/doc/reference/latest/The-Type-System/Propositions/) and [axioms and dependency auditing](https://lean-lang.org/doc/reference/latest/Axioms/).
+- [Lynx module source](https://github.com/josevalim/lynx/blob/main/lib/lynx.ex), inspected for the verification APIs, translation boundary, and limitations.
+- [Lynx project configuration](https://github.com/josevalim/lynx/blob/main/mix.exs) and [Lean toolchain](https://github.com/josevalim/lynx/blob/main/lean-toolchain): the inspected `main` files report version 0.4.0 and Lean 4.36.0. These observations do not pin or install a release; select a compatible revision before later implementation.
