@@ -626,3 +626,115 @@ Additional primary references consulted for this revision:
 - [Lean propositions](https://lean-lang.org/doc/reference/latest/The-Type-System/Propositions/) and [axioms and dependency auditing](https://lean-lang.org/doc/reference/latest/Axioms/).
 - [Lynx module source](https://github.com/josevalim/lynx/blob/main/lib/lynx.ex), inspected for the verification APIs, translation boundary, and limitations.
 - [Lynx project configuration](https://github.com/josevalim/lynx/blob/main/mix.exs) and [Lean toolchain](https://github.com/josevalim/lynx/blob/main/lean-toolchain): the inspected `main` files report version 0.4.0 and Lean 4.36.0. These observations do not pin or install a release; select a compatible revision before later implementation.
+
+## Design Options for Learning and Maintenance Costs
+
+Added: 2026-12-26.
+
+The developer singled out the previous effort-and-maintenance response for
+further consideration. In particular, starting with the smallest obligations
+is not an adopted policy. This section compares that approach with ways to
+reduce learning and maintenance work while retaining the intended reasoning
+about contracts, domains, and non-acceptance. Other assessments above remain
+unchanged. No mitigation or implementation is selected here.
+
+### Compare Cost at a Stated Level of Coverage
+
+Separate learning, model construction, proof development, code correspondence,
+environment maintenance, and developer review. They have different causes and
+may need different measures. Automating proof authoring, for example, can shift
+work into reviewing generated definitions rather than remove it.
+
+Keep an explicit inventory of the intended obligations: caller-contract
+correspondence, a compatible success witness, the domain and its exclusions,
+negative-category witnesses, and the reviewed non-acceptance properties.
+Distinguish obligations stated, checked in the model, and connected to code.
+Reducing that inventory is a change of scope, not evidence of lower cost for
+the same result. "Complete" below means the inventory for this scenario and
+its agreed model, not all future library features.
+
+### Countermeasure Options and Critical Comparison
+
+All expected cost effects below are design hypotheses, not measured savings.
+The criteria are initial learning and setup, recurring maintenance, developer
+review, and the effect on the stated coverage and assumptions.
+
+| Option | Concrete use in this proposal | Expected cost effect | Trade-off and review requirement |
+| --- | --- | --- | --- |
+| O1. Start with a few selected obligations | First mechanize a success witness and one agreed rejection category, leaving the rest explicitly pending. | Limits the initial learning and setup task. | Does not itself reduce the total work for complete coverage. Later obligations may require redesign of the initial model. This is one scheduling choice, not the default response to cost. |
+| O2. Plan the whole scenario, then divide proofs into modules | Map all agreed obligations before proof construction; separate interface composition, representation, domain membership, and rejection reasoning. | Adds initial design work but can expose shared requirements and reduce repeated modeling or late restructuring. | An early inventory may still be wrong or incomplete. Review it against the intended use, and keep later discoveries visible rather than treating the plan as proof of completeness. |
+| O3. Reuse contract and proof patterns | Share definitions and lemmas for tagged results, contract composition, domain witnesses, and non-acceptance; instantiate them for discovery and retrieval. | Moves repeated proof work into maintained common components. | Building or learning a reusable library costs effort, and premature generality can obscure this caller's exceptions or assumptions. Review the hypotheses of every reused result. |
+| O4. Maintain one authoritative contract with generated derivatives | A reviewed contract source could supply documentation, obligation summaries, and correspondence skeletons instead of separately editing each representation. | Could reduce transcription and synchronization work. | Requires a generator and an explicit choice of authority. Generated documentation must preserve meaning, and a generated proof skeleton remains unproved. Deriving every artifact from the same mistaken source does not provide independent validation. |
+| O5. Delegate mechanical authoring and repair to AI and checked proof automation | The developer reviews the contracts, domains, and rejection policy; AI proposes definitions, proof scripts, and explanatory material under those constraints. | Can reduce manual syntax work and repeated proof-script construction. | Semantic review and checker execution remain necessary. AI must not weaken a theorem, shrink the domain, add assumptions, or change rejection policy merely to obtain a proof. Repair work needs developer direction under AGENTS.md. |
+| O6. Separate stable contract reasoning from the code connection | Keep reusable Lean results about $C_D$, $C_F$, $D_C$, and $N_\theta$ apart from the Elixir representation and any later Lynx correspondence work. | Can localize repairs caused by code or translation changes while retaining applicable abstract results. | Introduces an explicit connection layer that must itself be justified. A stable abstract proof cannot be reported as verification of changed code until that connection has been rechecked. |
+| O7. Pin environments and plan upgrades | Record compatible Lean, Lynx, Elixir, Erlang/OTP, and dependency revisions; provide a reproducible proof-checking entry point and recheck affected artifacts on upgrades. | Can reduce unplanned environment variation and repeated setup diagnosis. | Pinning postpones some migration work rather than eliminating it. Upgrade review and proof repair still cost effort; cached results must not be mistaken for checks of changed sources or tools. |
+| O8. Make the review artifact teach its own model | Pair the symbolic contract with a glossary, a caller-to-model map, and worked success and non-acceptance explanations from this scenario. | Can reduce the context a developer must reconstruct to review or maintain a proof. | Explanations also need maintenance. A readable summary must expose assumptions and exclusions, not conceal them or replace access to the checked statements. |
+
+O1 and O2 offer different ways to organize initial coverage. O3 through O8 can
+support either approach and need not be mutually exclusive. For example,
+planning the whole scenario can be combined with AI-assisted proof construction,
+reusable lemmas, and a pinned environment. Such a combination may require more
+initial investment than O1 while avoiding repeated partial modeling; that
+possibility needs evaluation rather than an automatic preference for less work
+at the first step.
+
+### Preserve Review and Proof Boundaries Under Automation
+
+For O4, identify exactly which definitions are authoritative and which outputs
+are derived. If the Lean contract is authoritative, the developer still reviews
+its relationship to the existing caller and intended use. If a neutral contract
+format is chosen instead, its translation into Lean creates another mapping
+obligation. No built-in generator or automatic Elixir correspondence is assumed.
+
+For O5, distinguish a proposed proof from a checked one. Tactics or AI may
+construct proof terms, but checker acceptance applies to the stated theorem
+under its recorded assumptions. It does not validate the intended policy or
+justify an unnoticed change of statement. Record the proposed changes, checked
+results, and review findings; do not treat automated proof search alone as a
+cost reduction or a correctness result.
+
+For O6, abstract properties and code correspondence should have separate
+statuses. A Lean-only model can reduce immediate coupling to an evolving Elixir
+implementation, but leaves correspondence work. Lynx can automate supported
+program translation, but introduces translation and toolchain dependencies.
+Keeping both layers makes the boundary explicit; it does not make maintaining
+two representations free.
+
+For O7, a failed recheck remains an investigation result. The response is to
+establish whether a requirement, model, implementation, proof script, or tool
+change caused it and report the findings before choosing a remedy. Changing
+assumptions to absorb an upgrade silently would defeat the intended mitigation.
+
+### How the Developer Could Compare the Options
+
+Use representative changes to this same scenario, rather than unrelated small
+proofs, when a later evaluation is authorized:
+
+- Add a developer-reviewed non-acceptance category for data belonging to the
+  wrong product. Observe which contract clauses, domain predicates, witnesses,
+  proofs, and explanations need changes.
+- Refine the distinction between a tagged operation error and an exception.
+  Check whether shared composition results remain applicable and whether the
+  caller-to-model mapping exposes the change.
+- Change an Elixir representation without intending to change the contract,
+  or upgrade a toolchain. Determine which abstract results remain applicable
+  and what connection or proof artifacts must be rechecked.
+
+For each comparison, record human learning and review time, authoring and repair
+work, checker results, machine resources where relevant, and outstanding
+obligations separately. Compare the same coverage and assumptions; a shorter
+proof script or fewer completed obligations alone is not a measure of reduced
+maintenance. The developer may prioritize maintainability, explanatory value,
+or broader coverage over the lowest initial setup cost.
+
+The next design choice is therefore how to organize knowledge, reuse,
+automation, correspondence, and environment management, not simply how much
+formal reasoning to omit. No option, combination, cost target, or evaluation
+experiment is approved by this addition. Only the research document is extended;
+no proof infrastructure, generated artifact pipeline, or source code is created.
+
+Additional primary references for the available mechanisms:
+
+- [Lean source files and modules](https://lean-lang.org/doc/reference/latest/Source-Files-and-Modules/) for organizing reusable definitions and proofs.
+- [Lean tactic proofs](https://lean-lang.org/doc/reference/latest/Tactic-Proofs/) for proof construction and checking; this does not establish the effectiveness of AI assistance in this project.
+- [Lean build tools and distribution](https://lean-lang.org/doc/reference/latest/Build-Tools-and-Distribution/) for dependency-aware builds and toolchain management. The earlier Lynx references remain relevant to translation and version coupling. These references describe mechanisms, not measured project-level cost savings.
