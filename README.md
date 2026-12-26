@@ -18,6 +18,13 @@ mix docs --warnings-as-errors
 
 Open `doc/index.html` to read the generated documentation.
 
+The sidebar keeps decision and issue records in ascending filename-number order
+and displays their numbers. Research notes follow the creation order registered
+in `research_order` in `mix.exs`; append a new research note there when adding it.
+Unregistered Markdown pages are still included after the registered pages in
+their group, in filename order. The issue-recording policy appears before the
+numbered issues. Page URLs are unchanged.
+
 ## Static Analysis
 
 Run Dialyzer through Dialyxir after fetching the development dependencies:

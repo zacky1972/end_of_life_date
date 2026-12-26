@@ -32,7 +32,7 @@ defmodule EndOfLifeDate.MixProject do
   defp docs do
     [
       main: "readme",
-      extras: ["README.md", {"LICENSE", title: "License"} | Path.wildcard("docs/**/*.md")],
+      extras: documentation_extras(),
       groups_for_extras: [
         Overview: ["README.md", "LICENSE"],
         "Design Decisions": ~r"^docs/decision/",
@@ -42,6 +42,39 @@ defmodule EndOfLifeDate.MixProject do
       formatters: ["html"],
       before_closing_head_tag: %{html: katex_html()}
     ]
+  end
+
+  defp documentation_extras do
+    # Keep research in creation order; optional historical drafts may be absent.
+    research_order = [
+      "docs/research/eol-information-and-use-cases.md",
+      "docs/research/temporary-elixir-module-placement.md",
+      "docs/research/prototype-checking-usage-examples.md",
+      "docs/research/issue-0003-prototype-compilation-causes.md"
+    ]
+
+    paths =
+      [
+        Path.wildcard("docs/decision/[0-9]*.md"),
+        research_order,
+        "docs/issues/issue-recording-policy.md",
+        Path.wildcard("docs/issues/[0-9]*.md"),
+        Path.wildcard("docs/**/*.md")
+      ]
+      |> List.flatten()
+      |> Enum.filter(&File.regular?/1)
+      |> Enum.uniq()
+
+    ["README.md", {"LICENSE", title: "License"} | Enum.map(paths, &documentation_extra/1)]
+  end
+
+  defp documentation_extra(path) do
+    with [_, number] <- Regex.run(~r/^(\d+)-.+\.md$/, Path.basename(path)),
+         [_, title] <- Regex.run(~r/^#\s+(.+)$/m, File.read!(path)) do
+      {path, title: "#{number}. #{String.trim(title)}"}
+    else
+      _ -> path
+    end
   end
 
   # Use ExDoc's documented math-rendering integration.
