@@ -115,3 +115,96 @@ rather than replace, the observed 1.21.0-rc.0 results:
 - [Mix compilation and code-path pruning](https://mix.hexdocs.pm/Mix.Tasks.Compile.html).
 - [Elixir source selection and compiler warning handling](https://mix.hexdocs.pm/Mix.Tasks.Compile.Elixir.html).
 - [Typespecs and their distinction from set-theoretic types](https://elixir.hexdocs.pm/typespecs.html).
+
+## Follow-Up: Mock API Proposal and Critical Assessment
+
+Added: 2026-12-26.
+
+The preceding pending-direction statements describe the initial investigation.
+The developer has now proposed supplying a mock and requested a critical
+assessment. This follow-up records that proposal; it does not implement the
+mock or select its concrete arrangement.
+
+### Proposed Purpose and Boundary
+
+Provide a controlled substitute for the two candidate API operations so that
+the discovery and selection caller can be compiled without implementing real
+retrieval or changing the preserved parent library. Keep the assumed inputs,
+outputs, and synthetic responses explicit and provisional. A completed
+production API specification need not precede such a proposal: the mock can
+make assumptions concrete for validation instead of silently finalizing them.
+
+Under those aims, a mock directly addresses the missing boundary. Adding the
+unchanged parent alone was shown to be insufficient, implementing production
+retrieval would exceed the present stage, and suppressing warnings would not
+provide the requested checking evidence. This supports the developer's proposed
+direction; it does not establish that there is only one possible mock design
+or that a particular mocking library is required.
+
+Here, "mock" means a controlled substitute. A fixed-response implementation
+would more precisely be a stub; checking invocation counts or arguments at
+runtime would require additional expectations and execution. Compilation alone
+does not perform those runtime checks.
+
+### Concrete Responses for Review
+
+The following are hypothetical mock responses, not fetched EOL data or accepted
+contracts. `synthetic_data` denotes a payload whose schema is still to be reviewed.
+
+| Supplied responses | Consequence for the current caller if executed |
+| --- | --- |
+| Discovery returns `{:ok, ["elixir", "python"]}` and the combined operation returns `{:ok, synthetic_data}` for `"elixir"` | Membership succeeds, and the wrapper returns `{:ok, synthetic_data}`. The response does not establish that the real API accepts this contract. |
+| Discovery returns `{:ok, ["python"]}` | The membership match raises `MatchError`; the combined operation is not reached. |
+| Either operation returns `{:error, reason}` at its call site | The corresponding success match raises `MatchError`. A successful mock fixture alone would hide this limitation. |
+
+These examples support review of intended use. Their execution and assertions
+would be separate work; the current compiler-only command does not run them.
+
+### Critical Assessment of the Proposal
+
+| Criterion | Benefit | Limitation or condition |
+| --- | --- | --- |
+| Usability and caller effort | Makes the existing scenario available for concrete review without live service setup. | The hard-coded ID and hard matches remain design questions. A mock does not improve that interaction by itself. |
+| Compiler coverage | A compile-visible substitute can resolve the missing module and function references and expose supported diagnostics against its implementation. | Availability is necessary but not sufficient for useful type coverage. Inspect what the selected compiler actually infers; do not equate `@spec` declarations with enforced contracts. |
+| Assumptions and contract fidelity | Makes provisional response shapes visible before production work. | A caller and mock can agree on the same mistaken contract. Compatibility with the eventual library and upstream data still needs independent review. |
+| Failure behavior | Controlled responses can make missing products and errors reproducible. | Compilation does not assert those runtime outcomes. One always-successful response leaves the error paths unreviewed. |
+| Runtime and maintenance cost | A static substitute can avoid network access and additional dependencies. | Fixtures and provisional contracts must be maintained as requirements change. Framework-based expectations add setup and dependencies. |
+| Scope of guarantees | Separates checking the caller against a proposed boundary from implementing the actual service integration. | A passing compilation would cover the substitute and caller only, not HTTP behavior, parsing, data accuracy, or the real implementation. |
+
+A constant success fixture can also make inferred behavior narrower than the
+intended API, including making other branches appear impossible. More generic
+dispatch can instead leave behavior too opaque for useful inference. Neither
+fixture simplicity nor the label "mock" establishes the desired type coverage.
+The exact compiler result would need to be observed after an arrangement is
+selected and implemented.
+
+### Mock Arrangements Still Requiring a Choice
+
+| Arrangement | Benefit and trade-off |
+| --- | --- |
+| Compile a static substitute named `EndOfLifeDate` only in the independent checking project | Preserves the current call sites. It must remain isolated from the real module to avoid redefinition or accidentally checking the substitute when the real implementation was intended. |
+| Use a distinct proposal mock module with an explicit static alias in the caller | Makes the substitute's identity clear and avoids defining the application's module name. It changes the caller's binding and therefore needs an explicit, reviewable prototype change. |
+| Generate a mock from a behaviour using a library such as Mox | Can support explicit callbacks and later runtime expectations. It introduces a dependency and contract setup; the generated module must be compiled early enough, and its inferred typing and runtime expectations cannot be assumed to have been checked by compilation. |
+
+In particular, a mock defined only when a test helper runs does not satisfy a
+standalone compilation's availability requirement. Mox's official documentation
+explicitly discusses compiling mock definitions with project sources when they
+are needed during compilation. That guidance is relevant to the timing issue,
+not a recommendation to install Mox for this compiler-only stage.
+
+### Remaining Review and Implementation Status
+
+The proposal is to make a provisional API boundary available through a mock,
+not merely to obtain a green command. Before implementation, the developer
+still needs to review the assumed responses, the module binding and isolation,
+and what a successful compiler check should establish. Runtime test execution
+and adoption of a mocking framework are separate choices.
+
+No mock has been created, no dependency or compilation path has been changed,
+and no mock-based compilation or scenario execution has been observed. Issue
+0003 remains open. The earlier cause investigation is preserved unchanged.
+
+Additional references consulted for this follow-up:
+
+- [Mox: compile-time requirements](https://mox.hexdocs.pm/Mox.html#module-compile-time-requirements), displayed version 1.2.0.
+- [Elixir: gradual set-theoretic types](https://elixir.hexdocs.pm/gradual-set-theoretic-types.html), displayed version 1.20.5; the installed compiler remains 1.21.0-rc.0, and no new compiler experiment is claimed here.
