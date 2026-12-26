@@ -50,7 +50,8 @@ defmodule EndOfLifeDate.MixProject do
       "docs/research/eol-information-and-use-cases.md",
       "docs/research/temporary-elixir-module-placement.md",
       "docs/research/prototype-checking-usage-examples.md",
-      "docs/research/issue-0003-prototype-compilation-causes.md"
+      "docs/research/issue-0003-prototype-compilation-causes.md",
+      "docs/research/prototype-interface-type-inference-with-lynx.md"
     ]
 
     paths =
