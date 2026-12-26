@@ -25,7 +25,8 @@ defmodule EndOfLifeDate.MixProject do
   defp deps do
     [
       {:ex_doc, "~> 0.40", only: :dev, runtime: false},
-      {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false}
+      {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
+      {:missing_sig, github: "zacky1972/missing_sig", branch: "main"}
     ]
   end
 
@@ -51,7 +52,8 @@ defmodule EndOfLifeDate.MixProject do
       "docs/research/temporary-elixir-module-placement.md",
       "docs/research/prototype-checking-usage-examples.md",
       "docs/research/issue-0003-prototype-compilation-causes.md",
-      "docs/research/prototype-interface-type-inference-with-lynx.md"
+      "docs/research/prototype-interface-type-inference-with-lynx.md",
+      "docs/research/missing-sig-discovery-and-selection-stub-report.md"
     ]
 
     paths =
