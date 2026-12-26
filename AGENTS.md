@@ -38,11 +38,18 @@ through specifications, documentation, implementation, and verification.
    and formal verification with Lynx. State the properties checked by each
    method and the assumptions and scope of its guarantees.
 
-6. **Iterate between validation and verification.** Use test failures,
-   diagnostics, and verification findings to revisit the implementation,
-   specification, or examples as appropriate. Update documentation and review
-   its intended meaning when specifications change. Rerun the relevant checks
-   when implementation changes.
+6. **Investigate problems and obtain developer direction.** When an issue,
+   failed check, or diagnostic reveals a problem, first investigate its causes
+   using the relevant source, specifications, configuration, and decision
+   records. Report the evidence, causes, and impact, distinguishing confirmed
+   findings from assumptions and unresolved questions. Ask the developer how
+   to proceed and wait for direction before selecting or applying a corrective
+   approach. Preserve the evidence; do not change specifications or add
+   implementations merely to make a check pass. Following that direction,
+   revisit the implementation, specification, or examples as appropriate.
+   Update documentation and review its intended meaning when specifications
+   change. Rerun the relevant checks when implementation changes, and record
+   the response and results.
 
 ## Validation and Verification
 
