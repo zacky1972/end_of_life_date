@@ -1,0 +1,51 @@
+# EndOfLifeDate Development Guidelines
+
+## Purpose
+
+Develop EndOfLifeDate as an open source Elixir library for EOL information.
+Keep the development process public and traceable, from the initial concept
+through specifications, documentation, implementation, and verification.
+
+## Development Process
+
+1. **Clarify the concept and refine the specification.** The developer organizes
+   the concept in natural language. The developer or generative AI then
+   progressively describes operations, inputs, outputs, constraints, and required
+   properties as formal specifications.
+
+2. **Validate the specification through documentation.** The developer or
+   generative AI generates usage examples, expected results, and explanations
+   from the specification. Use ExDoc to generate documentation. Support the
+   developer's review of whether the examples represent the intended use cases
+   and whether their expected results serve the intended purpose. Revise the
+   specification when that review reveals ambiguity or missing requirements.
+
+3. **Generate implementation from the refined specification.** Use dialogue
+   with generative AI to generate and revise code (vibe coding). Keep the
+   implementation consistent with the specification and usage examples.
+
+4. **Verify the implementation using complementary methods.** Combine ExUnit
+   tests, static analysis with Dialyzer, the Elixir compiler's type checking,
+   and formal verification with Lynx. State the properties checked by each
+   method and the assumptions and scope of its guarantees.
+
+5. **Iterate between validation and verification.** Use test failures,
+   diagnostics, and verification findings to revisit the implementation,
+   specification, or examples as appropriate. Update documentation and review
+   its intended meaning when specifications change. Rerun the relevant checks
+   when implementation changes.
+
+## Validation and Verification
+
+Validation asks whether the specification fits the intended purpose.
+Verification asks whether the implementation conforms to the specification.
+Keep both activities visible throughout development. Distinguish completed
+checks and checked proofs from work that is planned, skipped, or unavailable.
+
+## Public Development Record
+
+Keep source code, formal specifications, usage examples, documentation, relevant
+code generation instructions, design decisions, verification conditions and
+results, and revision history traceable to one another. Record decisions and
+their rationale concisely so that others can review the development process,
+repeat the checks, and discuss the specification and implementation.
