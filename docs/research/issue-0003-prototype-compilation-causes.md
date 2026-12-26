@@ -208,3 +208,127 @@ Additional references consulted for this follow-up:
 
 - [Mox: compile-time requirements](https://mox.hexdocs.pm/Mox.html#module-compile-time-requirements), displayed version 1.2.0.
 - [Elixir: gradual set-theoretic types](https://elixir.hexdocs.pm/gradual-set-theoretic-types.html), displayed version 1.20.5; the installed compiler remains 1.21.0-rc.0, and no new compiler experiment is claimed here.
+
+## Follow-Up: Is Compiler Type Checking Useful at This Proposal Stage?
+
+Added: 2026-12-26.
+
+The developer requested a critical assessment of using `mix compile` itself,
+rather than assuming that obtaining a clean compilation is already the right
+objective. The preceding mock proposal was conditional on supplying the missing
+boundary for that objective. This section examines the premise without changing
+the prototype, checking policy, or earlier assessment.
+
+### Separate the Questions Being Asked
+
+The command can report compilation problems and supported inferred-type
+diagnostics. Those are different from checking every declared `@spec`, executing
+the discovery and selection scenario, and validating its usefulness.
+
+For the current wrapper, two references are unavailable, the product ID is
+hard-coded, and the final payload is forwarded without inspecting its fields.
+A compiler warning can expose the unavailable references. A clean compilation
+would not decide whether mandatory discovery is convenient, whether callers
+want exceptions on ordinary failures, or which lifecycle-data representation
+serves them. The wrapper also contains no operations on release fields or dates
+through which to check their proposed structure.
+
+### Observed Compiler Capabilities and Limits
+
+Three isolated diagnostic probes were compiled with Elixir 1.21.0-rc.0 and
+Erlang/OTP 28.5.0.11. Each used a fresh temporary dependency-free Mix project,
+default `lib/` source selection, and warnings-as-errors, with this command:
+
+```sh
+mix compile --force --warnings-as-errors
+```
+
+The probes below are research examples, not proposal files or API mocks.
+Their temporary sources and builds were removed after observation.
+
+```elixir
+defmodule CompilerAssessment.IncompatibleOperation do
+  def run(value) when is_binary(value), do: value + 1
+end
+```
+
+```elixir
+defmodule CompilerAssessment.TypespecMismatch do
+  @spec run() :: integer()
+  def run, do: "synthetic"
+end
+```
+
+```elixir
+defmodule CompilerAssessment.Selection do
+  def run(product_ids) when is_list(product_ids) do
+    true = "elixir" in product_ids
+    {:ok, :selected}
+  end
+end
+```
+
+| Probe | Observed compilation | Interpretation |
+| --- | --- | --- |
+| Binary-guarded argument used in addition | Exit 1, with an incompatible-types warning for `Kernel.+/2`. | Compiler inference can detect a concrete contradiction between a guard and an operation. |
+| Integer return typespec with a string implementation | Exit 0, with no warnings. | This declared return contract was not enforced by the tested compiler. A clean command cannot be reported as proof of typespec conformance. |
+| List-guarded membership and success match | Exit 0, with no warnings. A separate invocation with `[]` raised `MatchError`. | Supported compilation diagnostics do not eliminate data-dependent failure. Whether that failure is appropriate remains a usage-design question. |
+
+Only the last probe's local function was executed to observe that exception.
+The existing discovery and selection prototype was not run, and no external
+service or mock was used. These small observations establish particular
+capabilities and counterexamples, not a comprehensive evaluation of the type
+system or a finding that all other diagnostics are absent.
+
+### Benefits, Costs, and Risks for This Scenario
+
+| Criterion | Benefit | Cost or limitation at the current stage |
+| --- | --- | --- |
+| Early feedback | Detects unavailable references and supported inferred-type contradictions before running the scenario. | The current run repeats two already-known availability gaps; it has not exposed an additional type inconsistency in the candidate API. |
+| Contract checking | Can inspect operations against information inferred from available code. | The observed typespec mismatch passed. A caller and mock may compile while sharing an incorrect assumption, and the wrapper's payload forwarding provides little schema-sensitive code to inspect. |
+| Usage validation | Keeps the example in valid Elixir and makes technical assumptions visible. | Cannot judge discovery effort, selection interaction, useful output, or appropriate failure handling. These still require developer review of examples and expected outcomes. |
+| Reproducibility | A local, isolated compiler invocation can provide repeatable diagnostics without live retrieval. | Compiler versions and available modules affect results. A mock adds a boundary and fixtures to maintain before those checks can succeed. |
+| Iteration and maintenance | Once meaningful targets exist, the standard command can be reused as the proposal changes. | A separate project, source paths, provisional definitions, and toolchain coordination create setup and maintenance work. No performance benchmark or net time saving has been measured. |
+| Strict failure policy | `--warnings-as-errors` makes an observed warning visible as a failed check. | Treating every provisional reference as an immediate release gate can shift effort toward satisfying scaffolding rather than evaluating the proposed use. Disabling warnings would not provide the missing evidence either. |
+
+Forcing recompilation refreshes compiler feedback; it does not add input cases,
+runtime assertions, contract enforcement, or evidence of usefulness. The key
+question is which plausible defect in this particular proposal the additional
+scaffolding would help detect.
+
+### Compare Checking Strategies Before Selecting One
+
+The criteria here are the question answered, prerequisites, caller-review value,
+and maintenance cost. These are options for assessment, not changes to the
+current workflow.
+
+| Strategy | Evidence and benefit | Trade-off |
+| --- | --- | --- |
+| Continue compiling the current incomplete proposal | Preserves direct evidence of unavailable references and can report new local diagnostics after edits. | Repeating the known failure supplies little new evidence about usage or API types; a clean result is not currently obtainable. |
+| Review the usage and use syntax parsing while the interface is provisional | Concentrates on the calling sequence, expected results, and valid syntax with little scaffolding. | Parsing alone does not check remote function availability or inferred type compatibility. Compilation feedback would be deferred or recorded separately. |
+| Compile against a reviewed static mock | Supplies a concrete provisional boundary and enables supported checks against that substitute. | Requires explicit assumptions and isolation. Its value depends on the information inferred and consumed by the caller; passing does not establish compatibility with the eventual implementation. |
+| Add executable mock scenarios later | Can assert the selected ID, controlled results, and observed failure behavior. | Requires test design and execution beyond the present compiler-only scope; it still cannot establish that the mocked contract fits the real service. |
+| Defer a clean compilation requirement until the interface is sufficiently concrete | Avoids creating a substitute solely to clear known warnings. | Delays some feedback and needs a clear condition for returning to compilation. |
+
+### Assessment and Questions for Developer Direction
+
+Compiler checking has demonstrated value as a supplementary source of early
+feedback. At present, its specific observed result for this proposal is an
+availability failure. The evidence does not justify treating a clean command
+as the primary acceptance criterion for usage validation or typespec compliance.
+
+The mock proposal remains relevant if the developer wants to inspect the caller
+against a concrete provisional implementation. Its cost should be justified by
+the assumptions to be reviewed or defects to be detected, rather than by the
+wish to turn the command green. A mock need not be created merely because
+compilation is technically possible.
+
+The developer should determine whether a clean compilation is required now,
+what additional evidence it should provide, and whether the next task concerns
+mock design, usage review, or another checking strategy. No strategy is adopted
+by this research addition. Issue 0003 remains open; code, configuration,
+dependencies, and earlier records are unchanged.
+
+The official Mix compiler, typespec, and gradual-type references cited above
+were revisited. Their displayed version remained 1.20.5; the probe results
+above specifically describe the installed 1.21.0-rc.0 compiler.
