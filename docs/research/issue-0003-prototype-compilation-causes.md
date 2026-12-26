@@ -332,3 +332,121 @@ dependencies, and earlier records are unchanged.
 The official Mix compiler, typespec, and gradual-type references cited above
 were revisited. Their displayed version remained 1.20.5; the probe results
 above specifically describe the installed 1.21.0-rc.0 compiler.
+
+## Provisional Decision: Base Proposal Checks on Mocked Tests
+
+Added: 2026-12-26.
+
+Status: Provisional developer direction; usage review and implementation are
+pending. This section records a proposal within the research document.
+
+### Provisional Decision and Scope
+
+For this proposal stage, do not use a separate `mix compile` invocation as a
+type-checking step or acceptance gate. Instead, make executable scenarios using
+controlled mock responses and `mix test` the basis of proposal checking.
+Review those scenarios and expected outcomes against the intended usage before
+implementing the checking workflow.
+
+This concerns the discovery and selection prototype. It does not abandon the
+project's later use of compiler diagnostics, Dialyzer, or Lynx for implementation
+verification, and does not make tests a substitute for developer validation.
+
+The proposed future entry point, from the repository root, would be:
+
+```sh
+cd checks/prototypes
+mix test
+```
+
+This is a future workflow, not a currently working test suite. The checking
+project has no supplied mock or prototype tests, and its source and test loading
+arrangements still need to be specified. Running the root application's tests
+would not automatically exercise this separate project's prototype.
+
+### Compilation Still Occurs During Testing
+
+`mix test` normally compiles the project before loading the test helper and
+running tests. Thus, omitting a separate type-checking command does not disable
+the compiler's ordinary diagnostics or remove the need to supply referenced
+modules. The installed 1.21.0-rc.0 test-task source confirms that compilation
+precedes loading `test_helper.exs`.
+
+In the current project, `elixirc_options: [warnings_as_errors: true]` still
+applies. Merely replacing the command would leave the unavailable-reference
+failure before any tests run. A later implementation must make the chosen mock
+boundary available at the required stage, with an explicit loading and binding
+arrangement. Runtime expectations alone do not resolve that prerequisite.
+
+The provisional decision does not select warning suppression, `--no-compile`,
+or `--no-verification` as a workaround. The treatment of incidental compiler
+warnings must remain explicit when the test workflow is designed.
+
+### Candidate Test Scenarios for Validation
+
+Tests should invoke the actual proposal wrapper and assert its result or
+exception against controlled responses. Tests that call only the mock would
+not check the scenario. The payload below is synthetic and its schema remains
+provisional.
+
+| Controlled situation | Candidate assertion and evidence |
+| --- | --- |
+| Discovery supplies `"elixir"`, and combined retrieval/parsing succeeds | The wrapper passes `"elixir"` to the combined operation and returns `{:ok, synthetic_data}` with the supplied payload preserved. |
+| Discovery succeeds without `"elixir"` | The current wrapper raises `MatchError`; the combined operation is not invoked. |
+| Discovery returns `{:error, reason}` | The current wrapper raises `MatchError` before invoking the combined operation. |
+| Discovery includes the selected ID, but the combined operation returns `{:error, reason}` | The current wrapper raises `MatchError` after the selected ID is passed to that operation. |
+
+The exception assertions would characterize today's sketch, not approve those
+exceptions as the intended error policy. The developer may reject them during
+validation and direct a different contract. Interaction assertions should cover
+requirements relevant to the scenario, without freezing incidental details or
+preventing future designs such as caching without an explicit requirement.
+
+### Critical Assessment of the Provisional Decision
+
+| Criterion | Benefit | Limitation or cost |
+| --- | --- | --- |
+| Observable behavior | Assertions can establish results, exceptions, and relevant interactions for the supplied cases. This addresses data-dependent behavior that a clean compilation did not establish. | Evidence is limited to the executed inputs and assertions; it does not cover all possible values or enforce every typespec. |
+| Usage validation | Concrete scenarios and expected outcomes make the proposed interaction easier for the developer to review. | Passing tests establish agreement with their expectations, not that the expectations serve the intended purpose. Hard-coded selection and mandatory discovery still need review. |
+| Independence from the live service | Controlled responses make success and failure cases repeatable without network access. | The caller, mock, and assertions may share the same mistaken contract. Real-library and upstream compatibility need separate evidence later. |
+| Failure diagnosis | A failed assertion can identify the case and expected outcome directly. | Compilation or mock setup can fail before execution. A mock-framework error must not be reported as evidence that the scenario's behavior was checked. |
+| Test isolation | Independent cases can make each assumption and outcome visible. | Shared mock state or module replacement can contaminate other cases. The binding, lifetime, and concurrency policy require deliberate design. |
+| Effort and maintenance | Existing ExUnit assertions can express the desired observations without a dedicated type-checking command. | There is still work to supply the mock, configure test discovery, maintain fixtures, and revise expectations as contracts change. No reduction in total effort has been measured. |
+
+The principal gain is a change in evidence: from whether code compiles to
+whether the proposed caller behaves as expected in explicitly supplied cases.
+The principal risk is circular validation, where an invented mock response and
+an equally invented assertion agree. Trace each case to a reviewed usage
+requirement and keep synthetic assumptions visible.
+
+### Comparison with Other Checking Emphases
+
+| Emphasis | Fit at this stage and trade-off |
+| --- | --- |
+| Separate compiler type-checking gate | Provides supported static diagnostics, but has not established the caller's runtime outcomes and currently stops at unavailable references. Not the proposed basis for this stage. |
+| Mocked `mix test` scenarios | Provides concrete behavioral evidence for developer review, at the cost of a controlled boundary and maintained cases. Provisionally preferred. |
+| Tests plus a separate static-analysis stage | Could add complementary evidence once the relevant implementation and contracts exist. Adds setup and scope, and is deferred from this provisional workflow. |
+
+### Conditions for Reviewing the Proposal
+
+Before implementation, review the scenarios, expected error policy, mock
+identity and loading arrangement, test locations, and intended assertions.
+A later execution report should identify the proposal invoked, tests actually
+run, results, and untested boundaries. A zero-test run or assertions confined
+to the mock are not evidence that the proposal was exercised.
+
+Revisit the provisional direction if the scenarios fail to represent intended
+usage, mocking assumptions diverge from the developing interface, or static
+diagnostics can address a newly identified risk more directly. No threshold or
+trigger for adopting additional checking tools is decided here.
+
+This addition does not implement a mock or tests, change `mix.exs` or the README,
+replace earlier decisions, or close issue 0003. Decision 0009 and the documented
+compiler command remain the implemented state until a later authorized change.
+No new mock-based test execution or successful test result is claimed.
+
+Additional references consulted for this provisional decision:
+
+- [Mix test task](https://mix.hexdocs.pm/Mix.Tasks.Test.html), displayed version 1.20.5; compilation order was also checked in the installed 1.21.0-rc.0 source at `lib/mix/lib/mix/tasks/test.ex`.
+- [ExUnit assertions](https://ex-unit.hexdocs.pm/ExUnit.Assertions.html), displayed version 1.20.5.
+- [Mox compile-time requirements](https://mox.hexdocs.pm/Mox.html#module-compile-time-requirements), displayed version 1.2.0; no mocking framework is selected by this proposal.
