@@ -1,20 +1,25 @@
 # EndOfLifeDate
 
-**TODO: Add description**
+This Elixir library is being developed to work with end-of-life (EOL) and
+support lifecycle information. The planned interface of the `EndOfLifeDate`
+module provides independent functions for retrieving source data and converting
+supplied data into a common representation, together with a convenience
+function that combines both operations.
 
-## Installation
+See the [decision record](docs/decision/0001-separate-retrieval-and-normalization.md)
+for the agreed operation boundaries and their rationale.
 
-If [available in Hex](https://hex.pm/docs/publish), the package can be installed
-by adding `end_of_life_date` to your list of dependencies in `mix.exs`:
+## Documentation
 
-```elixir
-def deps do
-  [
-    {:end_of_life_date, "~> 0.1.0"}
-  ]
-end
+```sh
+mix deps.get
+mix docs --warnings-as-errors
 ```
 
-Documentation can be generated with [ExDoc](https://github.com/elixir-lang/ex_doc)
-and published on [HexDocs](https://hexdocs.pm). Once published, the docs can
-be found at <https://end-of-life-date.hexdocs.pm>.
+Open `doc/index.html` to read the generated documentation.
+
+## License
+
+Copyright 2027 University of Kitakyushu.
+
+Licensed under the [Apache License, Version 2.0](LICENSE).
