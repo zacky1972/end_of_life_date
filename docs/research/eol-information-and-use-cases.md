@@ -84,12 +84,14 @@ The concrete representation remains to be designed.
 ## Candidate Usage Scenarios
 
 The following scenarios are inferred from the policies and data distinctions
-above. They have not been established through user interviews or usage studies.
+above, except for the CI-coverage use explicitly supplied by the developer on
+2026-12-27. No application outcome study has been performed.
 The references identify the motivation, rather than evidence that these actors
 already use this library.
 
 | Candidate user | Information needed | What they want to check or decide | Basis |
 | --- | --- | --- | --- |
+| Developer maintaining a CI matrix | Currently supported release lines/versions, the applicable maintenance criterion, evaluation time, and separate compatibility constraints. | Obtain information needed to cover the supported version set in CI. Release granularity and combination coverage still need review. | Developer-stated intended use, 2026-12-27; [application-value analysis](application-value-of-lifecycle-semantic-distinctions.md#developer-stated-use-cover-currently-supported-versions-in-ci). |
 | Developer integrating lifecycle data | Supplied records, product and release identity, milestone meanings, and missing-value semantics. | Convert existing data into a consistent representation for an application without fetching it again. | [S9] [S10] |
 | Application maintainer | Runtime branch, available maintenance, and support schedule. | Choose a maintained deployment target and decide when to investigate an upgrade. | [S1] [S3] [S6] [S7] |
 | Operations or security engineer | Installed-version inventory, security-maintenance status, applicable coverage, and reference date. | Identify installations needing attention and prioritize an upgrade or coverage review. | [S1] [S4] [S5] |

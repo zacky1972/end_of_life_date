@@ -22,6 +22,18 @@ through specifications, documentation, implementation, and verification.
    requirements or evidence are insufficient. Revisit the assessment when
    requirements change.
 
+   **Decide what not to build.** For each proposed capability or semantic
+   distinction, identify the intended application decision and how the proposal
+   could materially improve its outcome. Compare that value with implementation,
+   maintenance, integration, interpretation, and review costs. Include not adding
+   the capability, reusing existing facilities, and deferring it as explicit
+   options. Do not assume that every available distinction requires a common
+   model field or implementation. Keep capabilities necessary for the supported
+   purpose; fewer features are not an end in themselves. Record deliberate
+   exclusions separately from deferrals and unresolved requirements, with reasons,
+   evidence limits, and conditions for reconsideration. Validate scope through
+   usage scenarios before implementation, and revisit it when intended uses change.
+
 3. **Validate the specification through documentation.** The developer or
    generative AI generates usage examples, expected results, and explanations
    from the specification. Use ExDoc to generate documentation. Support the

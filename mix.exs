@@ -53,7 +53,11 @@ defmodule EndOfLifeDate.MixProject do
       "docs/research/prototype-checking-usage-examples.md",
       "docs/research/issue-0003-prototype-compilation-causes.md",
       "docs/research/prototype-interface-type-inference-with-lynx.md",
-      "docs/research/missing-sig-discovery-and-selection-stub-report.md"
+      "docs/research/missing-sig-discovery-and-selection-stub-report.md",
+      "docs/research/product-discovery-and-retrieval-contract-options.md",
+      "docs/research/cross-source-lifecycle-variation-and-compatibility-costs.md",
+      "docs/research/application-value-of-lifecycle-semantic-distinctions.md",
+      "docs/research/elixir-local-llm-and-api-library-options.md"
     ]
 
     paths =
