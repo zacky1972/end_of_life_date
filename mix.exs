@@ -57,7 +57,9 @@ defmodule EndOfLifeDate.MixProject do
       "docs/research/product-discovery-and-retrieval-contract-options.md",
       "docs/research/cross-source-lifecycle-variation-and-compatibility-costs.md",
       "docs/research/application-value-of-lifecycle-semantic-distinctions.md",
-      "docs/research/elixir-local-llm-and-api-library-options.md"
+      "docs/research/elixir-local-llm-and-api-library-options.md",
+      "docs/research/exlemma-rubylemma-propwise-and-hex-survey.md",
+      "docs/research/alloy-first-specification-validation-workflow.md"
     ]
 
     paths =
